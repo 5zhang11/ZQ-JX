@@ -1,44 +1,47 @@
 # -*- coding: utf-8 -*-
 """
-浜鸿劯琛ㄦ儏璇嗗埆 (FER2013) 娣卞害瀛︿範鍏ㄦ爤璁粌骞冲彴
+人脸表情识别 (FER2013) 深度学习全栈训练平台
 ==========================================
-鍏ュ彛锛歴treamlit run app.py
+入口：streamlit run app.py
 
-鑿滃崟缁撴瀯锛堜晶杈规爮锛夛細
-  1. 鏁版嵁绠＄悊      鈥斺€?鏁版嵁鍔犺浇 / 鏁版嵁鏄剧ず / 鏁版嵁鍒掑垎 / 鏁版嵁澧炲己
-  2. 妯″瀷搴?       鈥斺€?妯″瀷閫夋嫨 / 妯″瀷鍔犺浇 / 缁撴瀯鍙鍖?  3. 妯″瀷璁粌      鈥斺€?璁粌鍙傛暟 / 鏂偣缁 / 瀹炴椂 acc&loss 鍙屽浘瀵规瘮
-  4. 妯″瀷绠＄悊      鈥斺€?妯″瀷淇濆瓨 / 鏍煎紡杞崲(pt/pth/onnx) / 澧炲垹妯″瀷
-  5. 妯″瀷鎺ㄧ悊      鈥斺€?鍔犺浇鏂板浘鐗?/ 鎽勫儚澶?鐢ㄨ缁冨ソ鐨勬ā鍨嬮娴?"""
+菜单结构（侧边栏）：
+  1. 数据管理      —— 数据加载 / 数据显示 / 数据划分 / 数据增强
+  2. 模型库        —— 模型选择 / 模型加载 / 结构可视化
+  3. 模型训练      —— 训练参数 / 断点续训 / 实时 acc&loss 双图对比
+  4. 模型管理      —— 模型保存 / 格式转换(pt/pth/onnx) / 增删模型
+  5. 模型推理      —— 加载新图片 / 摄像头 用训练好的模型预测
+"""
 import os
 import sys
 
-# 淇濊瘉 import core
+# 保证 import core
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import streamlit as st
 
-# 瀵煎叆 torch 涔嬪墠鍏堣缃?PyTorch CUDA 鍒嗛厤鍣紙涓嶇敓鏁堜篃涓嶄細鎶ラ敊锛?os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+# 导入 torch 之前先设置 PyTorch CUDA 分配器（不生效也不会报错）
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 
 from core.config import device_info
 from core.ui import render_page_header, render_env_banner, render_workflow, render_foot, inject_css
 
 st.set_page_config(
-    page_title="浜鸿劯琛ㄦ儏璇嗗埆璁粌骞冲彴",
-    page_icon="馃槉",
+    page_title="人脸表情识别训练平台",
+    page_icon="😊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# 渚ц竟鏍忕粺涓€鏍峰紡
+# 侧边栏统一样式
 SIDEBAR_CSS = """
 <style>
-    /* 渚ц竟鏍忔暣浣?*/
+    /* 侧边栏整体 */
     section[data-testid="stSidebar"] > div {
         padding-top: 1.2rem;
         background: linear-gradient(180deg, #f9fbff 0%, #f0f4ff 100%);
     }
 
-    /* 骞冲彴鏍囬 */
+    /* 平台标题 */
     .sidebar-brand {
         text-align: center;
         padding: 0.4rem 0.2rem 0.2rem 0.2rem;
@@ -61,7 +64,7 @@ SIDEBAR_CSS = """
         letter-spacing: 0.18em;
     }
 
-    /* 鐜淇℃伅寰界珷 */
+    /* 环境信息徽章 */
     .env-badge {
         background: #e7f5ff;
         border: 1px solid #d0ebff;
@@ -74,7 +77,7 @@ SIDEBAR_CSS = """
     }
     .env-badge b { color: #1864ab; }
 
-    /* 鑿滃崟鍒嗗尯鏍囬 */
+    /* 菜单分区标题 */
     .menu-section {
         font-size: 0.72rem;
         font-weight: 700;
@@ -84,7 +87,7 @@ SIDEBAR_CSS = """
         text-transform: uppercase;
     }
 
-    /* 鑿滃崟閫夐」鍗＄墖 */
+    /* 菜单选项卡片 */
     .stRadio > div[role="radiogroup"] {
         gap: 0.25rem;
     }
@@ -117,72 +120,73 @@ SIDEBAR_CSS = """
 </style>
 """
 
-# 鑿滃崟瀹氫箟锛氬簭鍙?+ 鍥炬爣 + 鍚嶇О + 鎻忚堪
+# 菜单定义：序号 + 图标 + 名称 + 描述
 MENUS = [
-    ("馃搳", "鏁版嵁绠＄悊", "鍔犺浇 / 鏄剧ず / 鍒掑垎 / 澧炲己", "views/1_鏁版嵁绠＄悊.py"),
-    ("馃", "妯″瀷搴?, "閫夋嫨 / 鍔犺浇 / 缁撴瀯鍙鍖?, "views/2_妯″瀷搴?py"),
-    ("馃幆", "妯″瀷璁粌", "鍙傛暟 / 鏂偣 / 瀹炴椂鏇茬嚎", "views/3_妯″瀷璁粌.py"),
-    ("馃梻锔?, "妯″瀷绠＄悊", "淇濆瓨 / 杞崲 / 澧炲垹妯″瀷", "views/4_妯″瀷绠＄悊.py"),
-    ("馃敭", "妯″瀷鎺ㄧ悊", "鏂板浘鐗?/ 鎽勫儚澶撮娴?, "views/5_妯″瀷鎺ㄧ悊.py"),
+    ("📊", "数据管理", "加载 / 显示 / 划分 / 增强", "views/1_数据管理.py"),
+    ("🧠", "模型库", "选择 / 加载 / 结构可视化", "views/2_模型库.py"),
+    ("🎯", "模型训练", "参数 / 断点 / 实时曲线", "views/3_模型训练.py"),
+    ("🗂️", "模型管理", "保存 / 转换 / 增删模型", "views/4_模型管理.py"),
+    ("🔮", "模型推理", "新图片 / 摄像头预测", "views/5_模型推理.py"),
 ]
 MENU_LABEL = {name: f"{icon}  {name}" for icon, name, _d, _p in MENUS}
 
 
 def dev_info_str(dev: str) -> str:
-    """鎶婅澶囦俊鎭帇缂╂垚寰界珷褰㈡€併€?""
-    short = dev.split(",")[0].strip() if dev else "鏈煡"
+    """把设备信息压缩成徽章形态。"""
+    short = dev.split(",")[0].strip() if dev else "未知"
     return short
 
 
 def main():
-    # 璁＄畻鐜
+    # 计算环境
     dev, _ = device_info()
     gpu = "GPU" if "GPU" in dev or "CUDA" in dev else "CPU"
 
-    # 渚ц竟鏍忓搧鐗屽尯
+    # 侧边栏品牌区
     st.sidebar.markdown('<div class="sidebar-brand">'
-                        '<p class="brand-title">馃槉 琛ㄦ儏璇嗗埆骞冲彴</p>'
-                        '<p class="brand-sub">FER2013 路 PyTorch 路 鍏ㄦ爤璁粌</p>'
+                        '<p class="brand-title">😊 表情识别平台</p>'
+                        '<p class="brand-sub">FER2013 · PyTorch · 全栈训练</p>'
                         '</div>', unsafe_allow_html=True)
     st.sidebar.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
 
-    # 鐜寰界珷
+    # 环境徽章
     st.sidebar.markdown(
-        f'<div class="env-badge">鈿?<b>{gpu} 妯″紡</b><br/>{dev_info_str(dev)}</div>',
+        f'<div class="env-badge">⚡ <b>{gpu} 模式</b><br/>{dev_info_str(dev)}</div>',
         unsafe_allow_html=True,
     )
 
-    # 鍏ㄥ眬鐘舵€?    st.session_state.setdefault("data_loaded", False)
+    # 全局状态
+    st.session_state.setdefault("data_loaded", False)
     st.session_state.setdefault("df", None)
     st.session_state.setdefault("splits", None)
 
-    # 鑿滃崟閫夋嫨锛堟暟鎹啋妯″瀷鈫掕缁冣啋绠＄悊鈫掓帹鐞?鏄畬鏁存祦绋嬶級
+    # 菜单选择（数据→模型→训练→管理→推理 是完整流程）
     selected_idx = st.sidebar.radio(
-        "**鍔熻兘鑿滃崟**", list(range(len(MENUS))),
+        "**功能菜单**", list(range(len(MENUS))),
         format_func=lambda i: f"{MENUS[i][0]}  {MENUS[i][1]}",
         label_visibility="collapsed",
     )
 
-    # 娴佺▼姝ラ鎸囧紩
-    st.sidebar.markdown('<div class="menu-section">鈻?澶勭悊娴佺▼</div>',
+    # 流程步骤指引
+    st.sidebar.markdown('<div class="menu-section">▸ 处理流程</div>',
                         unsafe_allow_html=True)
     render_workflow([m[1] for m in MENUS], current_idx=selected_idx)
 
-    # 褰撳墠妯″潡璇存槑
-    st.sidebar.markdown('<div class="menu-section">鈻?褰撳墠妯″潡</div>',
+    # 当前模块说明
+    st.sidebar.markdown('<div class="menu-section">▸ 当前模块</div>',
                         unsafe_allow_html=True)
     st.sidebar.caption(MENUS[selected_idx][2])
     st.sidebar.markdown("---")
-    st.sidebar.caption("浜斿ぇ妯″潡 路 浠庢暟鎹埌閮ㄧ讲")
+    st.sidebar.caption("五大模块 · 从数据到部署")
 
-    # 娓叉煋瀵瑰簲椤甸潰
+    # 渲染对应页面
     _run(MENUS[selected_idx][3])
 
 
 def _run(path):
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), path)
     if not os.path.isfile(p):
-        st.error(f"椤甸潰鏂囦欢缂哄け: {p}")
+        st.error(f"页面文件缺失: {p}")
         return
     import importlib.util
     spec = importlib.util.spec_from_file_location("dyn_page", p)
