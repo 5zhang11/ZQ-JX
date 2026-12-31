@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 模型与训练产物（体积大，不提交）
+*.pth
+*.pt
+*.onnx
+*.onnx.data
+checkpoints/
+models/
+runs/
+logs/
+predictions/
+
+# 数据集
+data/
+*.csv
+*.npz
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
